@@ -1,0 +1,135 @@
+import React, { useState } from 'react';
+import { Upload, Activity, TrendingUp, DollarSign } from 'lucide-react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from 'recharts';
+import { parseVentraCSV, type TransitStats } from './utils/ventraParser';
+import './index.css';
+
+function App() {
+  const [data, setData] = useState<TransitStats | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      try {
+        const stats = await parseVentraCSV(file);
+        setData(stats);
+      } catch (err) {
+        console.error("Error parsing CSV", err);
+        alert("Failed to parse CSV. Please ensure it's a valid Ventra export.");
+      }
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file && file.name.endsWith('.csv')) {
+      try {
+        const stats = await parseVentraCSV(file);
+        setData(stats);
+      } catch (err) {
+        console.error("Error parsing CSV", err);
+        alert("Failed to parse CSV.");
+      }
+    }
+  };
+
+  return (
+    <div className="app-container">
+      <header className="header animate-fade-in">
+        <h1>Ventra Transit Dashboard</h1>
+        <p>Visualize your Chicago CTA adventures and transit spending.</p>
+      </header>
+
+      {!data ? (
+        <div className="animate-fade-in" style={{ animationDelay: '0.1s' }}>
+          <label
+            className={`upload-zone ${isDragging ? 'drag-active' : ''}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <input
+              type="file"
+              accept=".csv"
+              onChange={handleFileUpload}
+              style={{ display: 'none' }}
+            />
+            <Upload className="upload-icon" size={48} />
+            <div className="upload-text">Upload Ventra CSV</div>
+            <div className="upload-subtext">Drag and drop your transaction history or click to browse</div>
+          </label>
+        </div>
+      ) : (
+        <div className="dashboard-grid animate-fade-in">
+          <div className="panel stat-card">
+            <div className="stat-title">Total Rides</div>
+            <div className="stat-value">{data.totalRides}</div>
+            <Activity className="text-accent" size={24} style={{ marginTop: 'auto', alignSelf: 'flex-end' }} />
+          </div>
+          <div className="panel stat-card">
+            <div className="stat-title">Top Stop/Route</div>
+            <div className="stat-value">{data.topRoutes[0]?.route || '---'}</div>
+            <TrendingUp className="text-success" size={24} style={{ marginTop: 'auto', alignSelf: 'flex-end' }} />
+          </div>
+          <div className="panel stat-card">
+            <div className="stat-title">Total Spent</div>
+            <div className="stat-value">${data.totalSpent.toFixed(2)}</div>
+            <DollarSign className="text-accent" size={24} style={{ marginTop: 'auto', alignSelf: 'flex-end' }} />
+          </div>
+
+          <div className="panel chart-container">
+            <h2 className="chart-title">Transit Activity Over Time</h2>
+            <ResponsiveContainer width="100%" height="80%">
+              <AreaChart data={data.dailyActivity}>
+                <defs>
+                  <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--accent-color)" stopOpacity={0.8} />
+                    <stop offset="95%" stopColor="var(--accent-color)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="date" stroke="var(--text-secondary)" tickMargin={10} minTickGap={30} />
+                <YAxis stroke="var(--text-secondary)" allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border-color)', borderRadius: '8px' }}
+                  itemStyle={{ color: 'var(--accent-color)' }}
+                />
+                <Area type="monotone" dataKey="count" stroke="var(--accent-color)" fillOpacity={1} fill="url(#colorCount)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="panel chart-container">
+            <h2 className="chart-title">Most Frequented Routes & Stops</h2>
+            <ResponsiveContainer width="100%" height="80%">
+              <BarChart data={data.topRoutes} layout="vertical" margin={{ top: 5, right: 30, left: 100, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border-color)" />
+                <XAxis type="number" stroke="var(--text-secondary)" allowDecimals={false} />
+                <YAxis dataKey="route" type="category" stroke="var(--text-secondary)" width={90} tick={{ fontSize: 12, fill: 'var(--text-secondary)' }} />
+                <Tooltip
+                  cursor={{ fill: 'var(--bg-tertiary)' }}
+                  contentStyle={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border-color)', borderRadius: '8px' }}
+                />
+                <Bar dataKey="count" fill="var(--success-color)" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;

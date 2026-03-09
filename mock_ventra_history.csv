@@ -1,0 +1,12 @@
+Transaction Date,Transaction Type,Description,Amount,Operator
+03/01/2026 08:30 AM,Fare,Bus 146,-$2.25,CTA
+03/01/2026 05:30 PM,Fare,O'Hare Station,-$2.50,CTA
+03/02/2026 09:00 AM,Load Value,Online Payment,$20.00,Ventra
+03/03/2026 08:45 AM,Fare,Bus 146,-$2.25,CTA
+03/03/2026 06:00 PM,Fare,Clark/Lake Station,-$2.50,CTA
+03/04/2026 05:30 PM,Fare,O'Hare Station,-$2.50,CTA
+03/04/2026 08:00 AM,Fare,Bus 22,-$2.25,CTA
+03/05/2026 08:30 AM,Fare,Bus 146,-$2.25,CTA
+03/05/2026 05:30 PM,Fare,O'Hare Station,-$2.50,CTA
+03/06/2026 09:00 AM,Fare,Logan Square Station,-$2.50,CTA
+03/07/2026 08:30 AM,Fare,Bus 146,-$2.25,CTA
