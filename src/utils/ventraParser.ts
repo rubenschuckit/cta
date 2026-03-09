@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import * as XLSX from 'xlsx';
 
 export interface VentraTransaction {
     date: Date;
@@ -21,20 +22,35 @@ export interface TransitStats {
     totalDays: number;
 }
 
-export const parseVentraCSV = (file: File): Promise<TransitStats> => {
-    return new Promise((resolve, reject) => {
-        Papa.parse(file, {
-            header: true,
-            skipEmptyLines: true,
-            complete: (results) => {
-                const stats = processTransactions(results.data as any[]);
-                resolve(stats);
-            },
-            error: (error) => {
-                reject(error);
-            },
+export const parseVentraFile = async (file: File): Promise<TransitStats> => {
+    const fileName = file.name.toLowerCase();
+
+    if (fileName.endsWith('.csv')) {
+        return new Promise((resolve, reject) => {
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: (results) => {
+                    const stats = processTransactions(results.data as any[]);
+                    resolve(stats);
+                },
+                error: (error) => {
+                    reject(error);
+                }
+            });
         });
-    });
+    } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+        const data = await file.arrayBuffer();
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+
+        // Convert sheet to JSON array, forced to strings like PapaParse
+        const json = XLSX.utils.sheet_to_json(worksheet, { raw: false, defval: "" });
+        return processTransactions(json as any[]);
+    } else {
+        throw new Error("Unsupported file format. Please upload a CSV or Excel file.");
+    }
 };
 
 const processTransactions = (data: any[]): TransitStats => {
@@ -66,19 +82,32 @@ const processTransactions = (data: any[]): TransitStats => {
         );
 
         if (dateKey && descKey && amountKey) {
-            const dateStr = row[dateKey];
-            const amountStr = row[amountKey];
+            const dateVal = row[dateKey];
+            const amountVal = row[amountKey];
 
-            // Parse Amount: remove $ and negative signs for spending
-            let amount = parseFloat(amountStr.replace(/[^0-9.-]+/g, ""));
+            // Safely parse Amount
+            let amount = 0;
+            if (typeof amountVal === 'number') {
+                amount = amountVal;
+            } else if (typeof amountVal === 'string') {
+                amount = parseFloat(amountVal.replace(/[^0-9.-]+/g, ""));
+            }
+
             // Often Ventra shows fares as negative or positive, let's treat fares as positive spending
             if (amount < 0) amount = Math.abs(amount);
 
+            // Safely parse Date
+            let dateObj = new Date(dateVal);
+            if (typeof dateVal === 'number') {
+                // Approximate excel date conversion just in case raw: false missed it
+                dateObj = new Date((dateVal - 25569) * 86400 * 1000);
+            }
+
             transactions.push({
-                date: new Date(dateStr),
-                type: typeKey ? row[typeKey] : "Unknown",
-                description: row[descKey].trim(),
-                amount: amount,
+                date: dateObj,
+                type: typeKey ? String(row[typeKey]) : "Unknown",
+                description: String(row[descKey]).trim(),
+                amount: amount || 0,
             });
         }
     });

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Upload, Activity, TrendingUp, DollarSign, Lightbulb } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from 'recharts';
 import { ActivityCalendar } from 'react-activity-calendar';
-import { parseVentraCSV, type TransitStats } from './utils/ventraParser';
+import { parseVentraFile, type TransitStats } from './utils/ventraParser';
 import './index.css';
 
 function App() {
@@ -13,11 +13,11 @@ function App() {
     const file = e.target.files?.[0];
     if (file) {
       try {
-        const stats = await parseVentraCSV(file);
+        const stats = await parseVentraFile(file);
         setData(stats);
       } catch (err) {
-        console.error("Error parsing CSV", err);
-        alert("Failed to parse CSV. Please ensure it's a valid Ventra export.");
+        console.error("Error parsing file", err);
+        alert("Failed to parse file. Please ensure it's a valid Ventra export (CSV or Excel).");
       }
     }
   };
@@ -36,14 +36,18 @@ function App() {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (file && file.name.endsWith('.csv')) {
+    const fileName = file?.name.toLowerCase();
+
+    if (file && (fileName?.endsWith('.csv') || fileName?.endsWith('.xlsx') || fileName?.endsWith('.xls'))) {
       try {
-        const stats = await parseVentraCSV(file);
+        const stats = await parseVentraFile(file);
         setData(stats);
       } catch (err) {
-        console.error("Error parsing CSV", err);
-        alert("Failed to parse CSV.");
+        console.error("Error parsing file", err);
+        alert("Failed to parse file.");
       }
+    } else {
+      alert("Please drop a valid .csv, .xlsx, or .xls file.");
     }
   };
 
@@ -71,13 +75,13 @@ function App() {
           >
             <input
               type="file"
-              accept=".csv"
+              accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel"
               onChange={handleFileUpload}
               style={{ display: 'none' }}
             />
             <Upload className="upload-icon" size={48} />
-            <div className="upload-text">Upload Ventra CSV</div>
-            <div className="upload-subtext">Drag and drop your transaction history or click to browse</div>
+            <div className="upload-text">Upload Ventra History</div>
+            <div className="upload-subtext">Drag and drop your transaction history (CSV or Excel) or click to browse</div>
           </label>
         </div>
       ) : (
