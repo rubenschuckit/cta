@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Upload, Activity, TrendingUp, DollarSign } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from 'recharts';
+import { ActivityCalendar } from 'react-activity-calendar';
 import { parseVentraCSV, type TransitStats } from './utils/ventraParser';
 import './index.css';
 
@@ -125,6 +126,28 @@ function App() {
                 <Bar dataKey="count" fill="var(--success-color)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+
+          <div className="panel chart-container" style={{ height: 'auto', padding: '2rem' }}>
+            <h2 className="chart-title">Transit Heatmap</h2>
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <ActivityCalendar
+                data={data.dailyActivity.map(d => ({ date: d.date, count: d.count, level: Math.min(d.count, 4) }))}
+                theme={{
+                  light: ['var(--bg-tertiary)', '#c4e3ff', '#8ac5ff', '#58a6ff', '#1f7dd6'],
+                  dark: ['var(--bg-tertiary)', '#132c45', '#1a416b', '#2662a1', '#3486db']
+                }}
+                colorScheme="dark"
+                labels={{
+                  legend: {
+                    less: 'Less',
+                    more: 'More'
+                  },
+                  months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                  totalCount: '{{count}} rides in {{year}}',
+                }}
+              />
+            </div>
           </div>
         </div>
       )}
