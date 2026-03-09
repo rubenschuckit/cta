@@ -20,6 +20,7 @@ export interface TransitStats {
     };
     dateRange: string;
     totalDays: number;
+    vehicleBreakdown: { name: string; value: number }[];
 }
 
 export const parseVentraFile = async (file: File): Promise<TransitStats> => {
@@ -158,6 +159,33 @@ const processTransactions = (data: any[]): TransitStats => {
         .map(([date, count]) => ({ date, count }))
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+    // Train vs Bus Breakdown
+    let busRides = 0;
+    let trainRides = 0;
+
+    rides.forEach((ride) => {
+        const routeLower = ride.description.toLowerCase();
+        if (routeLower.includes("bus")) {
+            busRides++;
+        } else if (routeLower.includes("station") || routeLower.includes("-") || routeLower.includes("line")) {
+            // reasonable heuristic for CTA trains
+            trainRides++;
+        } else {
+            // Check if it starts with a number (like "65 Grand") - usually buses
+            if (/^\d/.test(routeLower)) {
+                busRides++;
+            } else {
+                // Default fallback
+                trainRides++;
+            }
+        }
+    });
+
+    const vehicleBreakdown = [
+        { name: 'Bus', value: busRides },
+        { name: 'Train', value: trainRides }
+    ];
+
     // Sort rides to calculate pass efficiency chronologically
     rides.sort((a, b) => a.date.getTime() - b.date.getTime());
 
@@ -220,6 +248,7 @@ const processTransactions = (data: any[]): TransitStats => {
             optimalPlan
         },
         dateRange,
-        totalDays
+        totalDays,
+        vehicleBreakdown
     };
 };

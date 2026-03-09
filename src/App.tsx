@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Upload, Activity, TrendingUp, DollarSign, Lightbulb } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts';
 import { ActivityCalendar } from 'react-activity-calendar';
 import { parseVentraFile, type TransitStats } from './utils/ventraParser';
 import './index.css';
@@ -146,6 +146,32 @@ function App() {
                 />
                 <Bar dataKey="count" fill="var(--success-color)" radius={[0, 4, 4, 0]} />
               </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="panel chart-container">
+            <h2 className="chart-title">Bus vs Train Usage</h2>
+            <ResponsiveContainer width="100%" height="80%">
+              <PieChart>
+                <Pie
+                  data={data.vehicleBreakdown}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  dataKey="value"
+                  stroke="none"
+                >
+                  {data.vehicleBreakdown.map((_, index) => (
+                    <Cell key={`cell-${index}`} fill={index === 0 ? 'var(--accent-color)' : 'var(--success-color)'} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{ backgroundColor: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)' }}
+                  itemStyle={{ color: 'var(--text-primary)' }}
+                />
+                <Legend verticalAlign="bottom" height={40} wrapperStyle={{ paddingTop: '20px', color: 'var(--text-secondary)' }} />
+              </PieChart>
             </ResponsiveContainer>
           </div>
 
