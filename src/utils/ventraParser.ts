@@ -12,6 +12,11 @@ export interface TransitStats {
     totalSpent: number;
     topRoutes: { route: string; count: number }[];
     dailyActivity: { date: string; count: number }[];
+    recommendations: {
+        insightText: string;
+        savedAmount: number;
+        optimalPlan: string;
+    };
 }
 
 export const parseVentraCSV = (file: File): Promise<TransitStats> => {
@@ -122,10 +127,58 @@ const processTransactions = (data: any[]): TransitStats => {
         .map(([date, count]) => ({ date, count }))
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+    // Sort rides to calculate pass efficiency chronologically
+    rides.sort((a, b) => a.date.getTime() - b.date.getTime());
+
+    // Simulate 30-Day Pass ($75)
+    let pass30Cost = 0;
+    let pass30Expiry = 0;
+    rides.forEach(ride => {
+        if (ride.date.getTime() > pass30Expiry) {
+            pass30Cost += 75;
+            // 30 days in milliseconds
+            pass30Expiry = ride.date.getTime() + 30 * 24 * 60 * 60 * 1000;
+        }
+    });
+
+    // Simulate 7-Day Pass ($20)
+    let pass7Cost = 0;
+    let pass7Expiry = 0;
+    rides.forEach(ride => {
+        if (ride.date.getTime() > pass7Expiry) {
+            pass7Cost += 20;
+            // 7 days in milliseconds
+            pass7Expiry = ride.date.getTime() + 7 * 24 * 60 * 60 * 1000;
+        }
+    });
+
+    let optimalPlan = "Pay-as-you-go";
+    let savedAmount = 0;
+    let insightText = "You're optimizing perfectly! Pay-as-you-go is your cheapest option for this travel pattern.";
+
+    const minCost = Math.min(totalSpent, pass30Cost, pass7Cost);
+
+    if (minCost < totalSpent) {
+        if (pass30Cost <= pass7Cost && pass30Cost < totalSpent) {
+            optimalPlan = "30-Day Pass";
+            savedAmount = totalSpent - pass30Cost;
+            insightText = `Consider buying 30-Day Passes ($75). Based on this history, you could have saved $${savedAmount.toFixed(2)}.`;
+        } else if (pass7Cost < totalSpent) {
+            optimalPlan = "7-Day Pass";
+            savedAmount = totalSpent - pass7Cost;
+            insightText = `Consider buying 7-Day Passes ($20). Based on this history, you could have saved $${savedAmount.toFixed(2)}.`;
+        }
+    }
+
     return {
         totalRides,
         totalSpent,
         topRoutes,
         dailyActivity,
+        recommendations: {
+            insightText,
+            savedAmount,
+            optimalPlan
+        }
     };
 };

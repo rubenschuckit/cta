@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, Activity, TrendingUp, DollarSign } from 'lucide-react';
+import { Upload, Activity, TrendingUp, DollarSign, Lightbulb } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar, CartesianGrid } from 'recharts';
 import { ActivityCalendar } from 'react-activity-calendar';
 import { parseVentraCSV, type TransitStats } from './utils/ventraParser';
@@ -75,6 +75,16 @@ function App() {
         </div>
       ) : (
         <div className="dashboard-grid animate-fade-in">
+          <div className="panel" style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '1.5rem', borderLeft: '4px solid var(--accent-color)' }}>
+            <div style={{ backgroundColor: 'rgba(88, 166, 255, 0.1)', padding: '1rem', borderRadius: '50%' }}>
+              <Lightbulb className="text-accent" size={32} />
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)', marginBottom: '0.25rem' }}>Smart Insight</h3>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1.05rem' }}>{data.recommendations.insightText}</p>
+            </div>
+          </div>
+
           <div className="panel stat-card">
             <div className="stat-title">Total Rides</div>
             <div className="stat-value">{data.totalRides}</div>
