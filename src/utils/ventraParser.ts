@@ -17,6 +17,8 @@ export interface TransitStats {
         savedAmount: number;
         optimalPlan: string;
     };
+    dateRange: string;
+    totalDays: number;
 }
 
 export const parseVentraCSV = (file: File): Promise<TransitStats> => {
@@ -170,6 +172,14 @@ const processTransactions = (data: any[]): TransitStats => {
         }
     }
 
+    const firstRide = rides[0];
+    const lastRide = rides[rides.length - 1];
+    const totalDays = firstRide && lastRide ? Math.ceil((lastRide.date.getTime() - firstRide.date.getTime()) / (1000 * 60 * 60 * 24)) + 1 : 0;
+
+    // Format dates nicely, e.g. Oct 12, 2025
+    const formatDate = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const dateRange = firstRide && lastRide ? `${formatDate(firstRide.date)} - ${formatDate(lastRide.date)}` : "No dates available";
+
     return {
         totalRides,
         totalSpent,
@@ -179,6 +189,8 @@ const processTransactions = (data: any[]): TransitStats => {
             insightText,
             savedAmount,
             optimalPlan
-        }
+        },
+        dateRange,
+        totalDays
     };
 };

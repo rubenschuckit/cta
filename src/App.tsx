@@ -52,6 +52,13 @@ function App() {
       <header className="header animate-fade-in">
         <h1>Ventra Transit Dashboard</h1>
         <p>Visualize your Chicago CTA adventures and transit spending.</p>
+        {data && (
+          <div style={{ marginTop: '1rem', display: 'inline-block', padding: '0.5rem 1rem', backgroundColor: 'var(--bg-tertiary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Analyzing data from</span>
+            <strong style={{ color: 'var(--accent-color)', marginLeft: '0.5rem', marginRight: '0.5rem' }}>{data.dateRange}</strong>
+            <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>({data.totalDays} days)</span>
+          </div>
+        )}
       </header>
 
       {!data ? (
